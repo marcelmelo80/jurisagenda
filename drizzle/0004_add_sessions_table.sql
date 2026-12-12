@@ -1,0 +1,7 @@
+CREATE TABLE sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  account_id INTEGER NOT NULL,
+  token_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
