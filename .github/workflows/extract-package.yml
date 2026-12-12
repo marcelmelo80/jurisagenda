@@ -1,0 +1,47 @@
+name: Extract package
+on:
+  push:
+    paths:
+      - jurisagenda-repo.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and commit files
+        run: |
+          set -euo pipefail
+          unzip -l jurisagenda-repo.zip
+          rm -rf /tmp/pkg
+          mkdir -p /tmp/pkg
+          unzip -o jurisagenda-repo.zip -d /tmp/pkg
+          rm -rf /tmp/pkg/__MACOSX
+          find /tmp/pkg -name .DS_Store -delete
+          src=/tmp/pkg
+          count=$(find "$src" -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -eq 1 ]; then
+            only=$(find "$src" -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ]; then src="$only"; fi
+          fi
+          rm -rf "$src/.git"
+          echo "Source: $src"
+          find "$src" -type f | sort
+          cp -a "$src"/. .
+          rm -rf __MACOSX .github
+          rm -f jurisagenda-repo.zip .DS_Store
+          find client server drizzle -name .DS_Store -delete
+          for f in README.md .gitignore bunfig.toml package.json tsconfig.base.json icon.webp client/build.mjs client/index.html client/tsconfig.json client/src/App.tsx client/src/ClientView.tsx client/src/LawyerView.tsx client/src/MatrixView.tsx client/src/api.ts client/src/components.tsx client/src/globals.d.ts client/src/lib.ts client/src/main.tsx client/src/theme.css client/src/assets/og-image.png server/tsconfig.json server/src/actions.ts server/src/schema.ts drizzle/0001_initial.sql drizzle/0002_jurisagenda_tables.sql drizzle/0003_add_logins_and_client_accounts.sql drizzle/0004_add_sessions_table.sql drizzle/meta/_journal.json; do
+            if [ ! -f "$f" ]; then echo "Missing: $f"; exit 1; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git status --short
+          total=$(git ls-files | wc -l)
+          echo "Tracked files: $total"
+          if [ "$total" -ne 28 ]; then echo "Expected 28 files"; git ls-files; exit 1; fi
+          git commit -m "Adiciona arquivos do JurisAgenda"
+          git push origin HEAD:main
